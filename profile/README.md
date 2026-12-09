@@ -85,23 +85,6 @@ Submit a model with a pull request against this repository. See the benchmark's
    container recipes                               leaderboard website
 ```
 
-A benchmark run moves through all three:
-
-1.  A dataset is assembled with **proteingym-base** from a TOML manifest and
-    dumped as a `.pgdata` archive. Archives carrying cross-validation splits are
-    what the benchmark consumes.
-2.  A model is contributed to **proteingym-models** as a model card plus a
-    container recipe. The benchmark needs no change: it reads the card to work
-    out how to run the model.
-3.  **proteingym-benchmark** expands the cards and the archives into a
-    dataset x model x fold matrix and runs one container per job.
-4.  Inside the container, the runner loads the archive with
-    **proteingym-base**, builds the model the card names, scores the test
-    instances and writes predictions back out as `.pgdata`.
-5.  The `proteingym-base` CLI scores those predictions into a `metrics.csv`, and
-    the benchmark's website renders it next to the model cards from
-    **proteingym-models**.
-
 ## Getting started
 
 - **Working with the data**: read the
