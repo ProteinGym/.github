@@ -1,75 +1,107 @@
-## Overview
+# ProteinGym
 
-> [!IMPORTANT]
-> This is the workspace for the ProteinGym-base and ProteinGym-benchmark that aim to bring more structure to the ProteinGym project. 
-> **The original ProteinGym repository can be found [here](https://github.com/OATML-Markslab/ProteinGym)**
-> 
-> [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.15293562.svg)](https://doi.org/10.5281/zenodo.15293562)
-> [![PyPI version](https://img.shields.io/pypi/v/proteingym.svg)](https://pypi.org/project/proteingym/)
-> [![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.15293562.svg)](https://doi.org/10.5281/zenodo.15293562)
+[![PyPI version](https://img.shields.io/pypi/v/proteingym-base.svg)](https://pypi.org/project/proteingym-base/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-ProteinGym has become a widely used resource for comparing the ability of models to predict the effects of protein mutations. ProteinGym Base is an effort to bring more structure to the datasets so that they become easier to work with and to distribute; and to the models in the benchmark so that they become easier to install and run. Less undocumented csv's and more formal schemas. Fewer scripts with hardcoded paths and more Dockerfiles and precise requirements.
+ProteinGym is a widely used resource for comparing how well models predict the
+effects of protein mutations. This organization holds formal schemas for
+standardizing data storage, model containers with pinned dependencies under a
+unified architecture, and benchmarking infrastructure to support bespoke
+experiments.
 
-**The new ProteinGym site can be found [here](https://proteingym.github.io/proteingym-benchmark/)**
+- **Leaderboard and dataset browser**:
+  [proteingym.github.io/proteingym-benchmark](https://proteingym.github.io/proteingym-benchmark/)
+- **Datasets**: [ProteinGym on Hugging Face](https://huggingface.co/datasets/ProteinGym/ProteinGym2.0)
+- **Original (old) ProteinGym**:
+  [OATML-Markslab/ProteinGym](https://github.com/OATML-Markslab/ProteinGym)
 
-## Mission
+## Core repositories
 
-To advance protein engineering and computational biology by providing:
-- Structured, standardized datasets for protein variant effect prediction
-- Reproducible benchmarking frameworks for model evaluation
-- Open-source tools that facilitate research and development in protein science
+### 🧬 [proteingym-base](https://github.com/ProteinGym/proteingym-base)
 
-## Core Repositories
+**The shared library that data and models are processed and stored through.**
 
-### 🧬 [proteingym-base](https://github.com/ProteinGym/proteingym-base) 
-**Infrastructure for protein variant effect prediction datasets**
+- **Purpose**: provides structured dataset classes and tools to facilitate benchmarking.
+- **Key features**:
+  - `Dataset` and `Subsets`: a dataset built from a TOML
+    [manifest](https://github.com/ProteinGym/proteingym-base/blob/main/docs/manifest.md),
+    with named cross-validation splits.
+  - `.pgdata` archives: one self-contained file per dataset, for sharing and
+    reloading.
+  - Schemas for assays, sequences, structures and MSAs (FASTA, PDB, CIF, A3M,
+    CSV).
+  - `ModelCard`: the YAML front matter contract every model in the collection
+    fills in.
+  - Metrics (Spearman, top-k recovery, ...) and a `proteingym-base` CLI that
+    builds archives and scores predictions.
+- **Target users**: researchers assembling or sharing variant-effect datasets,
+  and ML practitioners.
 
-- **Purpose**: Provides structured dataset classes and tools to facilitate benchmarking
-- **Key Features**:
-  - Formal schemas for protein data (sequences, structures, MSAs, assays)
-  - Dataset manifest system with TOML configuration
-  - Archive/persistence capabilities for easy data sharing
-  - Support for multiple data formats (FASTA, PDB, CIF, A3M, CSV)
-  - BioPython integration for biological data handling
-- **Target Users**: Researchers working with protein datasets, ML practitioners
-- **Tech Stack**: Python 3.12+, Pydantic, BioPython, Polars, TOML
+Install it with `pip install proteingym-base`.
 
 ### 🏆 [proteingym-benchmark](https://github.com/ProteinGym/proteingym-benchmark)
-**Standardized benchmarking framework for protein prediction models**
 
-- **Purpose**: Enables reproducible evaluation of protein variant effect prediction models
-- **Key Features**:
-  - Two benchmark games: supervised learning and zero-shot prediction
-  - Model repository with standardized model cards
-  - DVC-based pipeline orchestration
-  - Local (HPC) and AWS cloud execution environments
-  - Automated metric calculation and comparison
-  - Docker containerization for reproducibility
-- **Target Users**: Model developers, researchers comparing prediction methods
-- **Tech Stack**: Python, DVC, Docker, AWS SageMaker, Polars
+**Runs models and publishes results.**
 
-## Architecture & Integration
+- **Purpose**: turn model cards and dataset archives into reproducible runs and
+  a public leaderboard.
+- **Key features**:
+  - Two DVC pipelines: supervised and zero-shot.
+  - CI that validates every submitted model through the real pipelines on a
+    dummy dataset, and publishes the model images to the GitHub Container
+    Registry.
+  - SvelteKit website that serves the leaderboard, the model pages, and the
+    dataset pages.
+- **Target users**: model developers, and researchers comparing prediction
+  methods.
 
+#### 📦 [proteingym-models](https://github.com/ProteinGym/proteingym-models)
+
+**The model collection.**
+
+- **Purpose**: hold every model as a card plus a container recipe.
+- **Key features**:
+  - Mounted into the benchmark as a git submodule at `models/`.
+  - No mandated framework: the pipelines invoke the image's entrypoint, so any
+    runner code works as long as it meets the entrypoint conventions.
+- **Target users**: anyone submitting a model to the benchmark.
+
+Submit a model with a pull request against this repository. See the benchmark's
+[submission policy](https://github.com/ProteinGym/proteingym-benchmark/blob/main/CONTRIBUTING.md#model-submission-policy).
+
+## How the three fit together
+
+```text
+             proteingym-base  (pip install proteingym-base)
+    Dataset / Subsets - .pgdata archives - ModelCard - metrics - CLI
+                                 |
+            datasets, the model-card schema and the scoring
+                                 |
+          +----------------------+----------------------+
+          v                                             v
+   proteingym-models  ---- git submodule at ---->  proteingym-benchmark
+   model cards and              models/            DVC pipelines, CI,
+   container recipes                               leaderboard website
 ```
-┌─────────────────┐    uses datasets     ┌──────────────────┐
-│   pg-benchmark  │ ◄─────────────────── │    pg-base       │
-│                 │                      │                  │
-│ • Model repos   │                      │ • Dataset class  │
-│ • Benchmarks    │                      │ • Manifests      │
-│ • Metrics       │                      │ • Archives       │
-│ • Pipelines     │                      │ • Schemas        │
-└─────────────────┘                      └──────────────────┘
-```
 
-## Getting Started
+## Getting started
 
-Start with reading the [tutorial notebooks](https://github.com/ProteinGym/proteingym-base/tree/main/notebooks) in proteingym-base. These explain creating datasets and working with the datasets.
+- **Working with the data**: read the
+  [tutorial notebooks](https://github.com/ProteinGym/proteingym-base/tree/main/docs/notebooks)
+  in proteingym-base, which cover building datasets, archiving them and creating
+  splits.
+- **Submitting a model**: read the
+  [proteingym-models README](https://github.com/ProteinGym/proteingym-models#readme)
+  for the model-card fields and the container layout.
+- **Running the benchmark locally**: read the
+  [proteingym-benchmark README](https://github.com/ProteinGym/proteingym-benchmark#readme).
 
-## Technical Requirements
+## Technical requirements
 
-- **Python**: 3.12+
-- **Cloud**: AWS (optional, for large-scale benchmarking)
-- **Containerization**: Docker
-- **Data Versioning**: DVC
-- **Package Management**: UV/pip
-
+- **Python**: 3.12 or newer.
+- **Containerization**: Docker for the benchmark pipelines and CI. Every model
+  also ships a `Singularity.def`, for Apptainer/Singularity on HPC clusters
+  without Docker.
+- **Data versioning**: DVC.
+- **Package management**: uv or pip.
